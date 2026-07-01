@@ -1,0 +1,294 @@
+local Players = game:GetService("Players")
+local LP = Players.LocalPlayer
+local VU = game:GetService("VirtualUser")
+local Lighting = game:GetService("Lighting")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+-- Удаляем старое меню, если оно уже было запущено
+for _, oldGui in pairs(LP:WaitForChild("PlayerGui"):GetChildren()) do
+    if oldGui.Name == "UniversalEnhancerGui" then
+        oldGui:Destroy()
+    end
+end
+
+-- Создаем интерфейс
+local Gui = Instance.new("ScreenGui", LP.PlayerGui)
+Gui.Name = "UniversalEnhancerGui"
+Gui.ResetOnSpawn = false
+
+-- Главное окно (УВЕЛИЧЕННЫЙ РАЗМЕР ПОД ТЕЛЕФОНЫ)
+local MainFrame = Instance.new("Frame", Gui)
+MainFrame.Size = UDim2.new(0, 420, 0, 300) -- Было 340х240, стало намного просторнее
+MainFrame.Position = UDim2.new(0.15, 0, 0.2, 0)
+MainFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+MainFrame.BorderSizePixel = 0
+MainFrame.Active = true
+MainFrame.Draggable = true
+
+-- Скругление углов и обводка
+local Corner = Instance.new("UICorner", MainFrame)
+Corner.CornerRadius = UDim.new(0, 10)
+
+local Stroke = Instance.new("UIStroke", MainFrame)
+Stroke.Thickness = 2
+Stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+
+-- Заголовок меню
+local Title = Instance.new("TextLabel", MainFrame)
+Title.Size = UDim2.new(1, -40, 0, 40)
+Title.Position = UDim2.new(0, 15, 0, 0)
+Title.BackgroundTransparency = 1
+Title.Text = "Universal Hub (Личный)"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.Font = Enum.Font.SourceSansBold
+Title.TextSize = 18
+Title.TextXAlignment = Enum.TextXAlignment.Left
+
+-- Кнопка закрытия/открытия меню (MENU)
+local MenuBtn = Instance.new("TextButton", Gui)
+MenuBtn.Size = UDim2.new(0, 50, 0, 50)
+MenuBtn.Position = UDim2.new(0.02, 0, 0.2, 0)
+MenuBtn.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+MenuBtn.Text = "MENU"
+MenuBtn.Font = Enum.Font.SourceSansBold
+MenuBtn.TextSize = 14
+MenuBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+Instance.new("UICorner", MenuBtn).CornerRadius = UDim.new(1, 0)
+local MenuStroke = Instance.new("UIStroke", MenuBtn)
+MenuStroke.Thickness = 1.5
+
+MenuBtn.MouseButton1Click:Connect(function()
+    MainFrame.Visible = not MainFrame.Visible
+end)
+
+-- Левая колонка для функций
+local LeftScroll = Instance.new("ScrollingFrame", MainFrame)
+LeftScroll.Size = UDim2.new(0.5, -12, 1, -55)
+LeftScroll.Position = UDim2.new(0, 8, 0, 45)
+LeftScroll.BackgroundTransparency = 1
+LeftScroll.CanvasSize = UDim2.new(0, 0, 0, 400)
+LeftScroll.ScrollBarThickness = 4
+local LeftList = Instance.new("UIListLayout", LeftScroll)
+LeftList.Padding = UDim.new(0, 6)
+
+-- Правая колонка для функций
+local RightScroll = Instance.new("ScrollingFrame", MainFrame)
+RightScroll.Size = UDim2.new(0.5, -12, 1, -55)
+RightScroll.Position = UDim2.new(0.5, 4, 0, 45)
+RightScroll.BackgroundTransparency = 1
+RightScroll.CanvasSize = UDim2.new(0, 0, 0, 400)
+RightScroll.ScrollBarThickness = 4
+local RightList = Instance.new("UIListLayout", RightScroll)
+RightList.Padding = UDim.new(0, 6)
+
+-- Таблица состояний читов
+local flags = { afk = true, fps = false, shk = false, fov = false, fb = false, sp = false, jmp = false, tp = false, nf = false, ar = false, ai = false, sl = false }
+
+-- Анти-АФК логика
+LP.Idled:Connect(function()
+    if flags.afk then
+        VU:CaptureController()
+        VU:ClickButton2(Vector2.new(0,0))
+    end
+end)
+
+-- Радужная подсветка обводки хаба
+task.spawn(function()
+    local hue = 0
+    while true do
+        hue = hue + (1/360)
+        if hue > 1 then hue = 0 end
+        local rainbowColor = Color3.fromHSV(hue, 1, 1)
+        Stroke.Color = rainbowColor
+        MenuStroke.Color = rainbowColor
+        Title.TextColor3 = rainbowColor
+        RunService.RenderStepped:Wait()
+    end
+end)
+
+-- Функция создания больших удобных кнопок
+local function CreateButton(parent, text, flagName, callback)
+    local Frame = Instance.new("Frame", parent)
+    Frame.Size = UDim2.new(1, -5, 0, 36) -- Кнопки стали выше и удобнее для пальцев
+    Frame.BackgroundTransparency = 1
+    
+    local Btn = Instance.new("TextButton", Frame)
+    Btn.Size = UDim2.new(1, 0, 1, 0)
+    Btn.Font = Enum.Font.SourceSansBold
+    Btn.TextSize = 14 -- Шрифт увеличен
+    Btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    Instance.new("UICorner", Btn).CornerRadius = UDim.new(0, 6)
+    
+    local function updateLayout()
+        if flags[flagName] then
+            Btn.BackgroundColor3 = Color3.fromRGB(0, 120, 255) -- Синий цвет при включении
+            Btn.Text = text .. " [ВКЛ]"
+        else
+            Btn.BackgroundColor3 = Color3.fromRGB(30, 30, 30) -- Серый при выключении
+            Btn.Text = text .. " [ВЫКЛ]"
+        end
+    end
+    
+    updateLayout()
+    
+    Btn.MouseButton1Click:Connect(function()
+        flags[flagName] = not flags[flagName]
+        updateLayout()
+        if callback then callback(flags[flagName]) end
+    end)
+end
+
+-- ================= НАПОЛНЕНИЕ ЛЕВОЙ КОЛОНКИ =================
+CreateButton(LeftScroll, "Анти-АФК защита", "afk")
+
+CreateButton(LeftScroll, "ФПС Буст (Оптимизация)", "fps", function(state)
+    if state then
+        settings().Rendering.QualityLevel = 1
+        for _, obj in pairs(workspace:GetDescendants()) do
+            if obj:IsA("BasePart") then
+                obj.CastShadow = false
+            elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") then
+                obj.Enabled = false
+            end
+        end
+    end
+end)
+
+CreateButton(LeftScroll, "Убрать тряску камеры", "shk", function()
+    local cam = workspace.CurrentCamera
+    if cam then
+        cam:GetPropertyChangedSignal("CameraType"):Connect(function()
+            if flags.shk and cam.CameraType == Enum.CameraType.Scriptable then
+                cam.CameraType = Enum.CameraType.Custom
+            end
+        end)
+    end
+end)
+
+CreateButton(LeftScroll, "Расширить Обзор (FOV)", "fov", function(state)
+    local cam = workspace.CurrentCamera
+    if cam then cam.FieldOfView = state and 100 or 70 end
+end)
+
+CreateButton(LeftScroll, "FullBright (Яркость)", "fb")
+task.spawn(function()
+    while true do
+        task.wait(1)
+        if flags.fb then
+            Lighting.Brightness = 2
+            Lighting.ClockTime = 14
+            Lighting.GlobalShadows = false
+            Lighting.OutdoorAmbient = Color3.fromRGB(255, 255, 255)
+        end
+    end
+end)
+
+CreateButton(LeftScroll, "Мега Скорость бега", "sp")
+task.spawn(function()
+    while true do
+        RunService.RenderStepped:Wait()
+        if flags.sp and LP.Character and LP.Character:FindFirstChildOfClass("Humanoid") then
+            local hum = LP.Character:FindFirstChildOfClass("Humanoid")
+            if hum.MoveDirection.Magnitude > 0 then
+                LP.Character.HumanoidRootPart.CFrame = LP.Character.HumanoidRootPart.CFrame + (hum.MoveDirection * 0.14)
+            end
+        end
+    end
+end)
+
+
+-- ================= НАПОЛНЕНИЕ ПРАВОЙ КОЛОНКИ =================
+CreateButton(RightScroll, "Бесконечный Прыжок", "jmp")
+UserInputService.JumpRequest:Connect(function()
+    if flags.jmp and LP.Character and LP.Character:FindFirstChildOfClass("Humanoid") then
+        LP.Character.HumanoidRootPart.Velocity = Vector3.new(LP.Character.HumanoidRootPart.Velocity.X, 52, LP.Character.HumanoidRootPart.Velocity.Z)
+    end
+end)
+
+CreateButton(RightScroll, "ТП по клику на экран", "tp")
+UserInputService.InputBegan:Connect(function(input, processed)
+    if not processed and flags.tp and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
+        local mousePos = UserInputService:GetMouseLocation()
+        local cam = workspace.CurrentCamera
+        local ray = cam:ViewportPointToRay(mousePos.X, mousePos.Y)
+        local result = workspace:Raycast(ray.Origin, ray.Direction * 1000)
+        if result and LP.Character then
+            LP.Character.HumanoidRootPart.CFrame = CFrame.new(result.Position + Vector3.new(0, 3, 0))
+        end
+    end
+end)
+
+CreateButton(RightScroll, "Убрать туман на карте", "nf", function()
+    while true do
+        task.wait(1)
+        if flags.nf then Lighting.FogEnd = 999999 Lighting.FogStart = 999999 end
+    end
+end)
+
+CreateButton(RightScroll, "Анти-Падение с ног", "ar", function()
+    while true do
+        task.wait(0.5)
+        if flags.ar and LP.Character and LP.Character:FindFirstChildOfClass("Humanoid") then
+            LP.Character.HumanoidRootPart.RotVelocity = Vector3.new(0, 0, 0)
+        end
+    end
+end)
+
+CreateButton(RightScroll, "Авто-Кликер (Ешки)", "ai")
+task.spawn(function()
+    while true do
+        task.wait(0.2)
+        if flags.ai then
+            pcall(function()
+                for _, prompt in pairs(workspace:GetDescendants()) do
+                    if prompt:IsA("ProximityPrompt") then fireproximityprompt(prompt) end
+                end
+            end)
+        end
+    end
+end)
+
+
+-- ================= МОБИЛЬНЫЙ SHIFTLOCK =================
+local LockBtn = Instance.new("TextButton", Gui)
+LockBtn.Size = UDim2.new(0, 55, 0, 55)
+LockBtn.Position = UDim2.new(0.82, 0, 0.65, 0)
+LockBtn.Text = "LOCK"
+LockBtn.Font = Enum.Font.SourceSansBold
+LockBtn.TextSize = 14
+LockBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+LockBtn.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+LockBtn.Visible = false
+Instance.new("UICorner", LockBtn).CornerRadius = UDim.new(1, 0)
+local LockStroke = Instance.new("UIStroke", LockBtn)
+LockStroke.Thickness = 2
+LockStroke.Color = Color3.fromRGB(255, 255, 255)
+
+local isLocked = false
+LockBtn.MouseButton1Click:Connect(function()
+    if not flags.sl then return end
+    isLocked = not isLocked
+    LockBtn.BackgroundColor3 = isLocked and Color3.fromRGB(0, 120, 255) or Color3.fromRGB(30, 30, 30)
+end)
+
+RunService.RenderStepped:Connect(function()
+    if flags.sl and isLocked and LP.Character then
+        local cam = workspace.CurrentCamera
+        UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
+        local _, yRot = cam.CFrame:ToEulerAnglesYXZ()
+        LP.Character.HumanoidRootPart.CFrame = CFrame.new(LP.Character.HumanoidRootPart.Position) * CFrame.Angles(0, yRot, 0)
+        cam.CFrame = CFrame.new(cam.CFrame.Position) * CFrame.Angles(0, yRot, 0) * CFrame.new(1.7, 1.5, 0)
+    elseif flags.sl and not isLocked then
+        UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+    end
+end)
+
+CreateButton(RightScroll, "Включить ShiftLock кнопка", "sl", function(state)
+    LockBtn.Visible = state
+    if not state then
+        isLocked = false
+        LockBtn.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+        UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+    end
+end)
